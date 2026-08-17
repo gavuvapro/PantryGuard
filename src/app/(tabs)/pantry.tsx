@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,7 +47,17 @@ export default function PantryScreen() {
     [search, statusFilter, locationFilter, categoryFilter, sort],
   );
 
-  const { items, total, loading, loadingMore, error, loadMore, refresh } = useProducts(filter, PANTRY_PAGE_SIZE);
+  const { items, total, loading, loadingMore, refreshing, error, loadMore, refresh } = useProducts(filter, PANTRY_PAGE_SIZE);
+
+  // Keep the status filter in sync with navigation params (e.g. Home → "View all"
+  // expiring soon). Params are only read once by the initializer above, so a later
+  // navigation to the same tab with a new status would otherwise be ignored.
+  useEffect(() => {
+    if (params.status && params.status in STATUS_LABELS) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional param → state sync (no IO)
+      setStatusFilter(params.status as ProductStatus);
+    }
+  }, [params.status]);
 
   const onOpenProduct = useCallback((id: number) => router.push(`/product/${id}` as Href), [router]);
 
@@ -107,7 +117,7 @@ export default function PantryScreen() {
           contentContainerStyle={styles.list}
           onEndReachedThreshold={0.4}
           onEndReached={loadMore}
-          refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} tintColor={theme.colors.primary} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.colors.primary} />}
           ListEmptyComponent={
             error ? (
               <EmptyState icon="warning-outline" title="Couldn't load pantry" message={error}>

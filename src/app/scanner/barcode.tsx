@@ -70,6 +70,11 @@ export default function BarcodeScannerScreen() {
     navigate(code);
   };
 
+  const changeManualCode = (text: string) => {
+    setManualCode(text);
+    setManualError(null); // clear the validation message as soon as the user retypes
+  };
+
   // --- Permission states -----------------------------------------------------
   if (!permission) {
     return <View style={[styles.fill, styles.black]} />;
@@ -109,7 +114,7 @@ export default function BarcodeScannerScreen() {
           visible={manualOpen}
           code={manualCode}
           error={manualError}
-          onChange={setManualCode}
+          onChange={changeManualCode}
           onClose={() => setManualOpen(false)}
           onSubmit={submitManual}
         />
@@ -170,7 +175,7 @@ export default function BarcodeScannerScreen() {
         visible={manualOpen}
         code={manualCode}
         error={manualError}
-        onChange={setManualCode}
+        onChange={changeManualCode}
         onClose={() => setManualOpen(false)}
         onSubmit={submitManual}
       />

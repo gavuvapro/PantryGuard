@@ -12,6 +12,7 @@ interface UseProductsResult {
   total: number;
   loading: boolean;
   loadingMore: boolean;
+  refreshing: boolean;
   error: string | null;
   hasMore: boolean;
   loadMore: () => void;
@@ -29,6 +30,7 @@ export function useProducts(filter: ProductFilter, pageSize = 50): UseProductsRe
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
 
@@ -68,7 +70,10 @@ export function useProducts(filter: ProductFilter, pageSize = 50): UseProductsRe
     void runLoad(items.length, true);
   }, [items.length, total, loading, loadingMore, runLoad]);
 
-  const refresh = useCallback(() => void runLoad(0, false), [runLoad]);
+  const refresh = useCallback(() => {
+    setRefreshing(true);
+    void runLoad(0, false).finally(() => setRefreshing(false));
+  }, [runLoad]);
 
-  return { items, total, loading, loadingMore, error, hasMore: items.length < total, loadMore, refresh };
+  return { items, total, loading, loadingMore, refreshing, error, hasMore: items.length < total, loadMore, refresh };
 }

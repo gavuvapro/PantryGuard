@@ -4,10 +4,15 @@
  */
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '@/theme/ThemeProvider';
+
+/** Tab routes render a bottom tab bar; toasts must float above it. */
+const TAB_ROUTES = new Set(['/', '/pantry', '/scan', '/analytics', '/settings']);
 
 export interface ToastOptions {
   type?: 'success' | 'info' | 'error';
@@ -29,6 +34,8 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
   const [toast, setToast] = useState<ToastState | null>(null);
   const [opacity] = useState(() => new Animated.Value(0));
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,6 +72,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ? 'information-circle'
         : 'checkmark-circle';
 
+  // Clear the tab bar (and home-indicator safe area) on tab screens so the
+  // toast never covers navigation; sit closer to the edge everywhere else.
+  const bottomOffset = TAB_ROUTES.has(pathname) ? insets.bottom + (Platform.OS === 'ios' ? 84 : 78) : insets.bottom + 16;
+
   return (
     <ToastContext.Provider value={contextValue}>
       <View style={styles.flex}>{children}</View>
@@ -75,6 +86,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             styles.container,
             {
               opacity,
+              bottom: bottomOffset,
               backgroundColor: theme.colors.surface,
               borderColor: theme.colors.border,
             },
@@ -117,7 +129,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    bottom: 24,
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 14,

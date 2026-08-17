@@ -13,6 +13,7 @@ interface DashboardData {
   expiring: PantryProduct[];
   activity: RecentActivityItem[];
   loading: boolean;
+  refreshing: boolean;
   error: string | null;
   refresh: () => void;
 }
@@ -33,6 +34,7 @@ export function useDashboard(): DashboardData {
   const [expiring, setExpiring] = useState<PantryProduct[]>([]);
   const [activity, setActivity] = useState<RecentActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -50,6 +52,7 @@ export function useDashboard(): DashboardData {
       setError('Something went wrong. Your pantry data is still safe.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [db]);
 
@@ -58,5 +61,16 @@ export function useDashboard(): DashboardData {
     void load();
   }, [load, tick]);
 
-  return { stats, expiring, activity, loading, error, refresh: () => void load() };
+  return {
+    stats,
+    expiring,
+    activity,
+    loading,
+    refreshing,
+    error,
+    refresh: () => {
+      setRefreshing(true);
+      void load();
+    },
+  };
 }

@@ -1,8 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { AppButton } from '@/components/ui/AppButton';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { ProductCard } from '@/components/ProductCard';
@@ -31,27 +32,35 @@ export default function HomeScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { settings, loaded } = useSettings();
-  const { stats, expiring, activity, loading } = useDashboard();
+  const { stats, expiring, activity, loading, refreshing, error, refresh } = useDashboard();
 
   if (loaded && !settings.onboardingComplete) {
     return <Redirect href="/onboarding" />;
   }
 
   const currency = settings.currency;
-  const isEmpty = !loading && stats.totalItems === 0 && activity.length === 0;
+  const isEmpty = !loading && !error && stats.totalItems === 0 && activity.length === 0;
+  const loadFailed = !loading && !!error && stats.totalItems === 0 && activity.length === 0;
 
   return (
     <ScrollView
       style={[styles.flex, { backgroundColor: theme.colors.background }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.colors.primary} />
+      }
     >
       <Text style={[styles.greeting, { color: theme.colors.text }]}>{greeting()} 👋</Text>
       <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>Your pantry at a glance</Text>
 
       {loading && stats.totalItems === 0 ? <LoadingState message="Loading your pantry…" /> : null}
 
-      {!loading && isEmpty ? (
+      {loadFailed ? (
+        <ErrorState title="Couldn't load your pantry" message={error ?? 'Something went wrong.'} onRetry={refresh} />
+      ) : null}
+
+      {!loading && !loadFailed && isEmpty ? (
         <EmptyState
           icon="basket-outline"
           title="Your pantry is empty"
